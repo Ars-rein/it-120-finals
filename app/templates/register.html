@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import csrf %}
+{% block title %}Create an account{% endblock %}
+{% block entry %}
+<section class="board paint-red"><p class="sign">OrgDocs</p><p class="via"><span>via</span> minutes, letters, reports</p></section>
+<form class="entry-form" method="post">
+  {{ csrf() }}
+  <h1 class="page-title">Create an account</h1>
+  <p>Members can see your name on the documents you file.</p>
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" value="{{ form.get('full_name', '') }}" maxlength="80" autocomplete="name" required></div>
+  <div class="field"><label for="username">Username</label><input id="username" name="username" value="{{ form.get('username', '') }}" minlength="3" maxlength="40" autocomplete="username" autocapitalize="none" required></div>
+  <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required aria-describedby="password-hint"><p class="hint" id="password-hint">At least 8 characters.</p></div>
+  <button class="button primary">Create account</button>
+  <p>Already have an account? <a href="{{ url_for('auth.log_in') }}">Log in</a></p>
+</form>
+{% endblock %}

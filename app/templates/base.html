@@ -1,0 +1,75 @@
+{% from "macros.html" import icon, csrf %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14308c">
+  <title>{% block title %}Documents{% endblock %} | OrgDocs</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/passionone-700.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='transition.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="{{ 'signed-in' if g.user else 'signed-out' }}">
+{% if g.user %}
+<a class="skip" href="#main">Skip to content</a>
+<header class="rail">
+  <div class="rail-top">
+    <a class="brand" href="{{ url_for('documents.library') }}">OrgDocs</a>
+    <button class="menu-button" type="button" aria-expanded="false" aria-controls="rail-body">{{ icon("menu") }}Folders</button>
+  </div>
+  <div class="rail-body" id="rail-body">
+    <nav aria-label="Folders">
+      {% set here = request.args.get("folder", "") if request.endpoint == "documents.library" else None %}
+      <a href="{{ url_for('documents.library') }}" {% if here == "" %}aria-current="page"{% endif %}>
+        <span class="swatch paint-all"></span><span class="name">All documents</span>
+        <span class="count" aria-label="{{ total_count }} documents">{{ total_count }}</span></a>
+      {% for f in all_folders %}
+      <a href="{{ url_for('documents.library', folder=f.id) }}" {% if here == f.id|string %}aria-current="page"{% endif %}>
+        <span class="swatch paint-{{ f.color }}"></span><span class="name">{{ f.name }}</span>
+        <span class="count" aria-label="{{ f.document_count }} documents">{{ f.document_count }}</span></a>
+      {% endfor %}
+      <a href="{{ url_for('documents.library', folder='none') }}" {% if here == "none" %}aria-current="page"{% endif %}>
+        <span class="swatch paint-none"></span><span class="name">Unfiled</span>
+        <span class="count" aria-label="{{ unfiled_count }} documents">{{ unfiled_count }}</span></a>
+    </nav>
+    <details class="new-folder">
+      <summary>{{ icon("plus") }}New folder</summary>
+      <form method="post" action="{{ url_for('folders.create') }}">
+        {{ csrf() }}
+        <label for="new-folder-name">Folder name</label>
+        <input id="new-folder-name" name="name" maxlength="40" required autocomplete="off">
+        <button class="button primary">Create folder</button>
+      </form>
+    </details>
+    <div class="rail-end">
+      <a class="trash-link" href="{{ url_for('documents.trash_list') }}" {% if request.endpoint == "documents.trash_list" %}aria-current="page"{% endif %}>{{ icon("trash") }}Your trash</a>
+      <form class="account" method="post" action="{{ url_for('auth.log_out') }}">
+        {{ csrf() }}<span class="name">{{ g.user.full_name }}</span><button>Log out</button>
+      </form>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <div class="topbar">
+    <form class="search" role="search" action="{{ url_for('documents.library') }}">
+      {{ icon("search") }}
+      <input type="search" name="q" aria-label="Search all documents" placeholder="Search documents" value="{{ request.args.get('q', '') }}">
+      <button class="button">Search</button>
+    </form>
+    {% if request.endpoint != "documents.upload" %}<a class="button primary" href="{{ url_for('documents.upload', folder=request.args.get('folder') if request.args.get('folder', '').isdecimal() else None) }}">{{ icon("upload") }}Upload</a>{% endif %}
+  </div>
+  {% for kind, message in get_flashed_messages(with_categories=true) %}
+  <p class="notice {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+{% else %}
+<main id="main" class="entry">
+  {% block entry %}{% endblock %}
+</main>
+{% endif %}
+</body>
+</html>

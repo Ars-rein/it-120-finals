@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, plate, detail_fields with context %}
+{% block title %}{{ document.title }}{% endblock %}
+{% block content %}
+{% if document.deleted_at %}
+<p class="notice error" role="status">This document is in your trash. Other members cannot see it.</p>
+<a class="back" href="{{ url_for('documents.trash_list') }}">{{ icon("back") }}Your trash</a>
+{% else %}
+<a class="back" href="{{ url_for('documents.library', folder=document.folder_id) }}">{{ icon("back") }}{{ document.folder_name or "All documents" }}</a>
+{% endif %}
+<div class="document-head">
+  <h1 class="page-title">{{ document.title }}</h1>
+  <a class="button primary" href="{{ url_for('documents.download', document_id=document.id) }}">{{ icon("download") }}Download</a>
+</div>
+<div class="document">
+  <section class="preview" aria-label="Preview">
+    {% if preview == "pdf" %}
+    <iframe src="{{ url_for('documents.preview', document_id=document.id) }}#view=FitH" title="Preview of {{ document.title }}"></iframe>
+    {% elif preview == "image" %}
+    <img src="{{ url_for('documents.preview', document_id=document.id) }}" alt="{{ document.title }}">
+    {% elif preview == "text" %}
+    <pre tabindex="0">{{ text }}</pre>
+    {% if truncated %}<p class="hint">Only the start of this file is shown. Download it to read the rest.</p>{% endif %}
+    {% else %}
+    <div class="empty"><h2>No preview for .{{ document.extension }} files</h2><p>Download the document to open it on your device.</p></div>
+    {% endif %}
+  </section>
+  <aside class="facts">
+    <dl>
+      <div><dt>Folder</dt><dd>{{ plate(document) }}</dd></div>
+      <div><dt>Filed by</dt><dd>{{ document.uploader_name }}</dd></div>
+      <div><dt>Filed</dt><dd>{{ document.uploaded_at|date_time }}</dd></div>
+      {% if document.updated_at != document.uploaded_at %}<div><dt>Details edited</dt><dd>{{ document.updated_at|date_time }}</dd></div>{% endif %}
+      <div><dt>File</dt><dd class="filename">{{ document.original_name }}</dd></div>
+      <div><dt>Size</dt><dd>{{ document.size_bytes|size }}</dd></div>
+      {% if document.tags %}<div><dt>Tags</dt><dd class="tags">{% for tag in document.tags %}<a href="{{ url_for('documents.library', tag=tag) }}">{{ tag }}</a>{% endfor %}</dd></div>{% endif %}
+      {% if document.description %}<div><dt>Description</dt><dd class="description">{{ document.description }}</dd></div>{% endif %}
+    </dl>
+    {% if mine and document.deleted_at %}
+    <form method="post" action="{{ url_for('documents.restore', document_id=document.id) }}">{{ csrf() }}<button class="button">Restore</button></form>
+    {% elif mine %}
+    <details class="edit" {{ 'open' if error }}>
+      <summary class="button">Edit details</summary>
+      <form method="post" action="{{ url_for('documents.edit', document_id=document.id) }}">
+        {{ csrf() }}
+        {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+        {% if form %}
+        {{ detail_fields(form.get("title", ""), form.get("description", ""), form.get("folder", ""), form.get("tags", "")) }}
+        {% else %}
+        {{ detail_fields(document.title, document.description, document.folder_id or "", document.tags|join(", ")) }}
+        {% endif %}
+        <button class="button primary">Save details</button>
+      </form>
+    </details>
+    <form method="post" action="{{ url_for('documents.trash', document_id=document.id) }}">{{ csrf() }}<button class="button danger">{{ icon("trash") }}Move to trash</button></form>
+    {% else %}
+    <p class="hint">Only {{ document.uploader_name }} can edit or remove this document.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

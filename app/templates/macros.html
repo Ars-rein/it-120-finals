@@ -1,0 +1,45 @@
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == "search" %}<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+{%- elif name == "upload" %}<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/>
+{%- elif name == "download" %}<path d="M12 4v12m-5-5 5 5 5-5"/><path d="M4 18v2h16v-2"/>
+{%- elif name == "plus" %}<path d="M12 5v14M5 12h14"/>
+{%- elif name == "menu" %}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name == "trash" %}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+{%- elif name == "back" %}<path d="M19 12H5m6-6-6 6 6 6"/>
+{%- elif name == "close" %}<path d="M6 6l12 12M18 6 6 18"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro plate(document) -%}
+{%- if document.folder_id -%}
+<a class="plate paint-{{ document.folder_color }}" href="{{ url_for('documents.library', folder=document.folder_id) }}">{{ document.folder_name }}</a>
+{%- else -%}<span class="unfiled">Unfiled</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro detail_fields(title, description, folder, tags, title_required=True) %}
+<div class="field">
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="150" value="{{ title }}" {{ 'required' if title_required }}
+    {% if not title_required %}aria-describedby="title-hint"{% endif %}>
+  {% if not title_required %}<p class="hint" id="title-hint">Leave blank to use the filename. Several files always use their filenames.</p>{% endif %}
+</div>
+<div class="field">
+  <label for="folder">Folder</label>
+  <select id="folder" name="folder">
+    <option value="">Unfiled</option>
+    {% for f in all_folders %}<option value="{{ f.id }}" {{ 'selected' if folder|string == f.id|string }}>{{ f.name }}</option>{% endfor %}
+  </select>
+</div>
+<div class="field">
+  <label for="tags">Tags</label>
+  <input id="tags" name="tags" value="{{ tags }}" aria-describedby="tags-hint">
+  <p class="hint" id="tags-hint">Separate with commas, for example: minutes, officers</p>
+</div>
+<div class="field">
+  <label for="description">Description</label>
+  <textarea id="description" name="description" rows="3" maxlength="1000">{{ description }}</textarea>
+</div>
+{% endmacro %}

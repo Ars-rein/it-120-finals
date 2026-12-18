@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, plate %}
+{% block title %}Your trash{% endblock %}
+{% block content %}
+<section class="board paint-trash">
+  <h1>Your trash</h1>
+  <p class="board-note">Only you can see these. Restore one, or delete it for good.</p>
+</section>
+{% if documents %}
+<table class="documents trash">
+  <thead><tr><th scope="col">Document</th><th scope="col">Folder</th><th scope="col">Trashed</th><th scope="col" class="number">Size</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  {% for d in documents %}
+  <tr>
+    <td class="title"><a href="{{ url_for('documents.show', document_id=d.id) }}">{{ d.title }}</a><span class="filename">{{ d.original_name }}</span></td>
+    <td class="folder">{{ plate(d) }}</td>
+    <td class="filed">{{ d.deleted_at|date }}</td>
+    <td class="number">{{ d.size_bytes|size }}</td>
+    <td class="row-actions">
+      <form method="post" action="{{ url_for('documents.restore', document_id=d.id) }}">{{ csrf() }}<button class="button" aria-label="Restore {{ d.title }}">Restore</button></form>
+      <details class="confirm">
+        <summary class="button danger" aria-label="Delete {{ d.title }}">Delete</summary>
+        <form method="post" action="{{ url_for('documents.delete_forever', document_id=d.id) }}">
+          {{ csrf() }}<p>This removes the file for good.</p><button class="button danger solid">Delete for good</button>
+        </form>
+      </details>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty"><h2>Your trash is empty</h2><p>Documents you move to the trash wait here until you restore or delete them.</p></div>
+{% endif %}
+{% endblock %}

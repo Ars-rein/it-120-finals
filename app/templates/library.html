@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, plate %}
+{% set place = folder.name if folder else ("Unfiled" if unfiled else "All documents") %}
+{% set folder_arg = folder.id if folder else ("none" if unfiled else None) %}
+{% macro link(q=query.text or None, type=kind or None, tag=query.tag or None, sort=query.sort) -%}
+{{ url_for("documents.library", folder=folder_arg, q=q, type=type, tag=tag, sort=sort if sort != "newest" else None) }}
+{%- endmacro %}
+{% block title %}{{ place }}{% endblock %}
+{% block content %}
+<section class="board paint-{{ folder.color if folder else ('none' if unfiled else 'all') }}">
+  <h1 class="{{ 'long' if place|length > 16 }}">{{ place }}</h1>
+  {% if place_tags %}
+  <p class="via"><span>via</span>
+    {% for tag in place_tags[:6] %}<a href="{{ link(q=None, type=None, tag=tag) }}" {% if tag == query.tag %}aria-current="true"{% endif %}>{{ tag }}</a>{% endfor %}
+  </p>
+  {% endif %}
+</section>
+
+{% if folder and folder.created_by == g.user.id %}
+<details class="manage">
+  <summary>Manage folder</summary>
+  <div class="manage-body">
+    <form method="post" action="{{ url_for('folders.rename', folder_id=folder.id) }}">
+      {{ csrf() }}
+      <label for="rename">Folder name</label>
+      <input id="rename" name="name" maxlength="40" required value="{{ folder.name }}">
+      <button class="button">Rename</button>
+    </form>
+    <form method="post" action="{{ url_for('folders.delete', folder_id=folder.id) }}">
+      {{ csrf() }}
+      <button class="button danger">Delete folder</button>
+      <p class="hint">Only an empty folder can be deleted.</p>
+    </form>
+  </div>
+</details>
+{% endif %}
+
+{% if place_total or filtered %}
+<form class="filters" action="{{ url_for('documents.library') }}" data-autosubmit>
+  {% if folder_arg %}<input type="hidden" name="folder" value="{{ folder_arg }}">{% endif %}
+  {% if query.text %}<input type="hidden" name="q" value="{{ query.text }}">{% endif %}
+  <p class="total" role="status"><strong>{{ documents|length }}</strong> {{ "document" if documents|length == 1 else "documents" }}
+    {%- if query.text %} for “{{ query.text }}”{% endif %}</p>
+  <label>Type
+    <select name="type"><option value="">All types</option>
+      {% for key, label in kinds.items() %}<option value="{{ key }}" {{ 'selected' if key == kind }}>{{ label }}</option>{% endfor %}
+    </select></label>
+  <label>Tag
+    <select name="tag"><option value="">All tags</option>
+      {% for tag in place_tags %}<option {{ 'selected' if tag == query.tag }}>{{ tag }}</option>{% endfor %}
+      {% if query.tag and query.tag not in place_tags %}<option selected>{{ query.tag }}</option>{% endif %}
+    </select></label>
+  <label>Sort
+    <select name="sort">
+      {% for key, label in sorts.items() %}<option value="{{ key }}" {{ 'selected' if key == query.sort }}>{{ label }}</option>{% endfor %}
+    </select></label>
+  <button class="button apply">Apply</button>
+  {% if filtered %}<a class="clear" href="{{ url_for('documents.library', folder=folder_arg) }}">{{ icon("close") }}Clear</a>{% endif %}
+</form>
+{% endif %}
+
+{% if documents %}
+<table class="documents">
+  <thead><tr>
+    <th scope="col" {% if query.sort == "title" %}aria-sort="ascending"{% endif %}><a href="{{ link(sort='title') }}">Document</a></th>
+    <th scope="col">Folder</th><th scope="col">Type</th>
+    <th scope="col" {% if query.sort in ("newest", "oldest") %}aria-sort="{{ 'descending' if query.sort == 'newest' else 'ascending' }}"{% endif %}><a href="{{ link(sort='oldest' if query.sort == 'newest' else 'newest') }}">Filed</a></th>
+    <th scope="col" class="number" {% if query.sort == "largest" %}aria-sort="descending"{% endif %}><a href="{{ link(sort='largest') }}">Size</a></th>
+    <th scope="col">Filed by</th><th scope="col"><span class="visually-hidden">Download</span></th>
+  </tr></thead>
+  <tbody>
+  {% for d in documents %}
+  <tr>
+    <td class="title"><a href="{{ url_for('documents.show', document_id=d.id) }}">{{ d.title }}</a><span class="filename">{{ d.original_name }}</span></td>
+    <td class="folder">{{ plate(d) }}</td>
+    <td class="type">{{ d.extension|upper }}</td>
+    <td class="filed"><time datetime="{{ d.uploaded_at.isoformat() }}">{{ d.uploaded_at|date }}</time></td>
+    <td class="number">{{ d.size_bytes|size }}</td>
+    <td class="by">{{ d.uploader_name }}</td>
+    <td class="get"><a class="icon-button" href="{{ url_for('documents.download', document_id=d.id) }}" aria-label="Download {{ d.title }}" title="Download">{{ icon("download") }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif filtered %}
+<div class="empty">
+  <h2>No documents match</h2>
+  <p>Try fewer words, or clear the filters to see everything in {{ place }}.</p>
+  <a class="button" href="{{ url_for('documents.library', folder=folder_arg) }}">Clear filters</a>
+</div>
+{% else %}
+<div class="empty">
+  <h2>{{ "Nothing is unfiled" if unfiled else ("This folder is empty" if folder else "No documents yet") }}</h2>
+  <p>{% if unfiled %}Documents uploaded without a folder appear here.{% elif folder %}Upload a document here, or move one in by editing its folder.{% else %}Upload the first one. Every member will be able to find and download it.{% endif %}</p>
+  {% if not unfiled %}<a class="button primary" href="{{ url_for('documents.upload', folder=folder.id if folder else None) }}">{{ icon("upload") }}Upload documents</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

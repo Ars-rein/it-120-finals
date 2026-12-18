@@ -1,0 +1,13 @@
+.git
+.env
+.impeccable
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+docs/
+tests/
+*.md
+Dockerfile
+.dockerignore
+compose*.yaml

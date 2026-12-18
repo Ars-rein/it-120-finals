@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, csrf, detail_fields with context %}
+{% block title %}Upload documents{% endblock %}
+{% block content %}
+<h1 class="page-title">Upload documents</h1>
+<form class="upload" method="post" enctype="multipart/form-data" data-upload data-max-bytes="{{ config.MAX_CONTENT_LENGTH }}">
+  {{ csrf() }}
+  <p class="notice error" role="alert" data-error {{ 'hidden' if not error }}>{{ error or "" }}</p>
+  <div class="drop">
+    {{ icon("upload") }}
+    <label for="files"><strong>Choose files</strong> <span>or drop them here</span></label>
+    <input id="files" type="file" name="files" multiple required accept="{{ accept }}" aria-describedby="files-hint">
+    <p class="hint" id="files-hint">PDF, Word, spreadsheet, slides, image or text. Up to {{ config.MAX_CONTENT_LENGTH // 1048576 }} MB in total.</p>
+    <ul class="chosen" data-chosen aria-live="polite"></ul>
+  </div>
+  <div class="fields">
+    {{ detail_fields(form.get("title", ""), form.get("description", ""), form.get("folder", ""), form.get("tags", ""), title_required=False) }}
+    <div class="actions">
+      <button class="button primary" data-submit>Upload</button>
+      <a class="button" href="{{ url_for('documents.library', folder=form.get('folder') or None) }}">Cancel</a>
+    </div>
+    <div class="progress" data-progress hidden>
+      <progress max="100" value="0" aria-label="Upload progress"></progress><span role="status"></span>
+    </div>
+  </div>
+</form>
+{% endblock %}
