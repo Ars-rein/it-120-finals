@@ -28,8 +28,8 @@ Python and PostgreSQL do not need to be installed. They run inside the container
 1. Get the code.
 
    ```
-   git clone https://github.com/Ars-rein/it120.git
-   cd it120
+   git clone https://github.com/Ars-rein/it-120-finals.git
+   cd it-120-finals
    ```
 
 2. Create your settings file.
@@ -104,7 +104,7 @@ routes  -->  services  -->  repositories/base.py (abstract)
                                `-- memory.py     Python dictionaries
 ```
 
-The services use only the abstract classes. `app/__init__.py` is the one place that chooses an implementation. To see the swap, run the same image without a database:
+The services use only the abstract classes. `app/__init__.py` is the one place that chooses an implementation. To see the swap, run the same image without a database. Do this after step 4 of **Run it**, because that step builds the `orgdocs-web:1.0` image:
 
 ```
 docker run -d --name orgdocs-memory -p 8001:8000 -e SECRET_KEY=demo-only -e REPOSITORY_BACKEND=memory orgdocs-web:1.0
